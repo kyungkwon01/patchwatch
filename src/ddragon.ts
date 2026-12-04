@@ -1,0 +1,128 @@
+// Everything that talks to Data Dragon, Riot's public file server for game
+// data. It needs no API key and allows requests from any website.
+
+const BASE_URL = 'https://ddragon.leagueoflegends.com'
+
+/** How many recent patches to offer. About two years of patches. */
+export const PATCH_LIMIT = 48
+
+/** The champion stats Data Dragon publishes, keyed by its own names. */
+export interface ChampionStats {
+  hp: number
+  hpperlevel: number
+  mp: number
+  mpperlevel: number
+  movespeed: number
+  armor: number
+  armorperlevel: number
+  spellblock: number
+  spellblockperlevel: number
+  attackrange: number
+  hpregen: number
+  hpregenperlevel: number
+  mpregen: number
+  mpregenperlevel: number
+  crit: number
+  critperlevel: number
+  attackdamage: number
+  attackdamageperlevel: number
+  attackspeedperlevel: number
+  attackspeed: number
+}
+
+/** One champion, keeping only the fields this app uses. */
+export interface Champion {
+  /** Data Dragon's id, e.g. "MonkeyKing". Stable across patches. */
+  id: string
+  /** The display name, e.g. "Wukong". */
+  name: string
+  /** File name of the square portrait, e.g. "MonkeyKing.png". */
+  image: string
+  stats: ChampionStats
+}
+
+/** Champions keyed by id. */
+export type ChampionMap = Record<string, Champion>
+
+/**
+ * Data Dragon's versions list also holds odd entries such as
+ * "lolpatch_7.20", so keep only real "16.23.1"-style versions. The list is
+ * already newest first.
+ */
+export function recentPatches(versions: readonly string[], limit = PATCH_LIMIT): string[] {
+  return versions.filter((version) => /^\d+\.\d+\.\d+$/.test(version)).slice(0, limit)
+}
+
+/** "16.23.1" → "16.23". The last number is almost always 1, so it adds nothing. */
+export function patchLabel(version: string): string {
+  return version.split('.').slice(0, 2).join('.')
+}
+
+export function championImageUrl(version: string, champion: Champion): string {
+  return `${BASE_URL}/cdn/${version}/img/champion/${champion.image}`
+}
+
+// A patch's files never change once published, so each one is fetched once
+// and kept for the whole visit. The cache holds the promise, not the result,
+// so two parts of the app asking at the same moment share one request.
+const cache = new Map<string, Promise<unknown>>()
+
+async function getJson<T>(path: string): Promise<T> {
+  let request = cache.get(path) as Promise<T> | undefined
+  if (!request) {
+    request = fetch(`${BASE_URL}${path}`).then((response) => {
+      if (!response.ok) throw new Error(`Data Dragon returned ${response.status} for ${path}`)
+      return response.json() as Promise<T>
+    })
+    // Forget failures, so trying again makes a fresh request.
+    request.catch(() => cache.delete(path))
+    cache.set(path, request)
+  }
+  return request
+}
+
+/** Only for tests, so each test starts with an empty cache. */
+export function clearCache() {
+  cache.clear()
+}
+
+export async function fetchPatches(): Promise<string[]> {
+  return recentPatches(await getJson<string[]>('/api/versions.json'))
+}
+
+interface RawChampionFile {
+  data: Record<string, { id: string; name: string; image: { full: string }; stats: ChampionStats }>
+}
+
+/** One item as Data Dragon publishes it, keeping only the fields this app uses. */
+export interface RawItem {
+  name: string
+  /** Rich text with tags like <stats> and <passive>. Also holds the stat list. */
+  description: string
+  image: { full: string }
+  gold: { total: number; purchasable: boolean }
+  /** Which maps the item is on, keyed by map id. 11 is Summoner's Rift. */
+  maps: Record<string, boolean>
+  inStore?: boolean
+  /** Set on items only one champion can have, like Gangplank's upgrades. */
+  requiredChampion?: string
+}
+
+/** Every item in the patch, keyed by Data Dragon's item id. */
+export async function fetchItems(version: string): Promise<Record<string, RawItem>> {
+  const file = await getJson<{ data: Record<string, RawItem> }>(`/cdn/${version}/data/en_US/item.json`)
+  return file.data
+}
+
+export function itemImageUrl(version: string, image: string): string {
+  return `${BASE_URL}/cdn/${version}/img/item/${image}`
+}
+
+export async function fetchChampions(version: string): Promise<ChampionMap> {
+  const file = await getJson<RawChampionFile>(`/cdn/${version}/data/en_US/champion.json`)
+  const champions: ChampionMap = {}
+  for (const raw of Object.values(file.data)) {
+    champions[raw.id] = { id: raw.id, name: raw.name, image: raw.image.full, stats: raw.stats }
+  }
+  return champions
+}

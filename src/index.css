@@ -1,0 +1,469 @@
+/* Design tokens: change colors in one place, dark mode included. */
+:root {
+  --bg: #f4f6f7;
+  --surface: #ffffff;
+  --text: #182024;
+  --text-muted: #56636a;
+  --border: #d5dde0;
+  --accent: #0f6e74;
+  --accent-soft: #dcf0f0;
+  /* Buff and nerf colors. Every one passes 4.5:1 contrast on its background. */
+  --buff: #1d6b2c;
+  --buff-soft: #e2f3e5;
+  --nerf: #b3261e;
+  --nerf-soft: #fbe5e3;
+  --mixed: #8a5300;
+  --mixed-soft: #fbefd9;
+  --radius: 12px;
+
+  color-scheme: light dark;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11171a;
+    --surface: #1a2226;
+    --text: #e8eef0;
+    --text-muted: #9fb0b6;
+    --border: #2f3c41;
+    --accent: #6fd0d4;
+    --accent-soft: #173a3d;
+    --buff: #7fd88f;
+    --buff-soft: #183522;
+    --nerf: #ff9a90;
+    --nerf-soft: #401d1b;
+    --mixed: #f4c06a;
+    --mixed-soft: #3b2e14;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Hidden on screen but still read by screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.app {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px 20px 48px;
+  display: grid;
+  gap: 24px;
+}
+
+.app-header {
+  display: grid;
+  gap: 6px;
+}
+
+.app-header h1 {
+  font-size: 2rem;
+  line-height: 1.2;
+}
+
+.app-header p {
+  color: var(--text-muted);
+  max-width: 65ch;
+}
+
+main {
+  display: grid;
+  gap: 20px;
+}
+
+/* Patch picker */
+.patch-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.patch-picker__field {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.patch-picker select {
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+  min-width: 150px;
+  padding: 8px 10px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.patch-picker__arrow {
+  padding-bottom: 8px;
+  color: var(--text-muted);
+  font-size: 1.25rem;
+}
+
+/* On narrow screens the dropdowns stack, so an arrow between them points nowhere. */
+@media (max-width: 420px) {
+  .patch-picker__arrow {
+    display: none;
+  }
+}
+
+.status {
+  color: var(--text-muted);
+}
+
+/* An empty status line shouldn't leave a gap. */
+.status:empty {
+  display: none;
+}
+
+.load-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  color: var(--nerf);
+  background: var(--nerf-soft);
+  border-radius: var(--radius);
+}
+
+button {
+  font: inherit;
+  padding: 6px 14px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: var(--accent);
+}
+
+/* Results */
+.results {
+  display: grid;
+  gap: 16px;
+}
+
+.results h2 {
+  font-size: 1.5rem;
+}
+
+.results__summary,
+.changes__empty {
+  color: var(--text-muted);
+}
+
+.note {
+  padding: 12px 16px;
+  background: var(--accent-soft);
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+}
+
+.name-list {
+  display: grid;
+  gap: 8px;
+}
+
+.name-list h3 {
+  font-size: 1rem;
+}
+
+.name-list ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.name-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.name-list img {
+  border-radius: 50%;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  height: 100%;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.card__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.card__header img {
+  border-radius: 8px;
+}
+
+.card__header h3 {
+  font-size: 1.125rem;
+}
+
+.verdict {
+  margin-left: auto;
+  padding: 2px 10px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  border-radius: 999px;
+}
+
+.verdict--buff {
+  color: var(--buff);
+  background: var(--buff-soft);
+}
+
+.verdict--nerf {
+  color: var(--nerf);
+  background: var(--nerf-soft);
+}
+
+.verdict--mixed {
+  color: var(--mixed);
+  background: var(--mixed-soft);
+}
+
+.stat-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-table th,
+.stat-table td {
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+  text-align: right;
+}
+
+.stat-table thead th {
+  border-top: none;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+/* The stat name column, header and rows. */
+.stat-table th:first-child {
+  text-align: left;
+  font-weight: 400;
+}
+
+.stat-table thead th:first-child {
+  font-weight: 600;
+}
+
+.stat-table td {
+  padding-left: 12px;
+}
+
+.stat-table__change {
+  font-weight: 700;
+}
+
+.stat-table__change--buff {
+  color: var(--buff);
+}
+
+.stat-table__change--nerf {
+  color: var(--nerf);
+}
+
+.app-footer {
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.changes {
+  display: grid;
+  gap: 16px;
+}
+
+.verdict--changed {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* Tabs */
+.tabs {
+  display: grid;
+  gap: 16px;
+}
+
+.tabs__list {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tabs__tab {
+  margin-bottom: -1px;
+  padding: 10px 16px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  border-radius: 8px 8px 0 0;
+}
+
+.tabs__tab:hover {
+  color: var(--text);
+}
+
+.tabs__tab[aria-selected='true'] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.tabs__panel:focus-visible {
+  outline-offset: 6px;
+}
+
+/* Item effect text */
+.effects {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.effects h4 {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.effects ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.effects__line {
+  padding: 8px 10px;
+  font-size: 0.875rem;
+  border-radius: 8px;
+}
+
+/* Neutral colors on purpose: new wording isn't automatically a buff or a nerf. */
+.effects__line--old {
+  background: var(--bg);
+  border: 1px dashed var(--border);
+}
+
+.effects__line--new {
+  background: var(--accent-soft);
+}
+
+.effects__change {
+  display: grid;
+  gap: 4px;
+}
+
+/* Changed words. Shape, not just color, tells them apart: taken-out words
+   are struck through and put-in words are bold. */
+.effects__line del,
+.effects__line ins {
+  padding: 0 3px;
+  border-radius: 4px;
+}
+
+.effects__line del {
+  background: var(--border);
+  text-decoration-thickness: 2px;
+}
+
+.effects__line ins {
+  font-weight: 700;
+  color: var(--surface);
+  background: var(--accent);
+  text-decoration: none;
+}
+
+.effects__tag {
+  margin-right: 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.effects__line--old .effects__tag {
+  color: var(--text-muted);
+}
+
+.effects__line--new .effects__tag {
+  color: var(--accent);
+}
