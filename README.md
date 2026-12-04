@@ -50,10 +50,10 @@ placeholders like `{{ totaldamage }}`. Cooldowns, costs and ranges are the
 only ability numbers it publishes, so those are the ones shown.
 
 Riot's data sometimes has odd numbers. Data Dragon uses 25000 as a stand-in
-value, so an ability change to or from 25000 (like Yuumi's E range going
-from 25000 to 500) is left out as a data cleanup. Item effect text is shown
-as Riot published it, odd numbers included (one item effect lasts
-"25000 seconds").
+value, so a change to or from 25000 is left out as bad data, not a balance
+change. That covers Yuumi's E range going from 25000 to 500, and
+Bastionbreaker's Sabotage going from "90 seconds" to "25000 seconds". Other
+changes to the same ability or item still show.
 
 ## Tech
 

@@ -1,7 +1,7 @@
 // Compares a champion's abilities between two patches: cooldown, cost and
 // range, rank by rank. Pure functions only.
 
-import type { Ability, AbilityKey } from './ddragon'
+import { PLACEHOLDER, type Ability, type AbilityKey } from './ddragon'
 
 export type AbilityField = 'cooldown' | 'cost' | 'range'
 
@@ -11,13 +11,6 @@ const FIELDS: readonly { field: AbilityField; lowerIsBetter: boolean }[] = [
   { field: 'cost', lowerIsBetter: true },
   { field: 'range', lowerIsBetter: false },
 ]
-
-/**
- * Data Dragon's stand-in for "no real number", e.g. Yuumi's E range went
- * from 25000 to 500 between 16.20 and 16.23. A change to or from it is Riot
- * cleaning up its data, not a balance change, so it's left out.
- */
-export const PLACEHOLDER = 25000
 
 /** "mixed" when some ranks got better and others worse. */
 export type AbilityDirection = 'buff' | 'nerf' | 'mixed'
@@ -47,6 +40,7 @@ export function diffAbilities(older: readonly Ability[], newer: readonly Ability
     for (const { field, lowerIsBetter } of FIELDS) {
       const from = before[field]
       const to = ability[field]
+      // A change to or from the placeholder is a data problem, so it's left out.
       if (sameNumbers(from, to) || from.includes(PLACEHOLDER) || to.includes(PLACEHOLDER)) continue
       changes.push({
         key: ability.key,

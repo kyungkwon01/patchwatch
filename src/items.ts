@@ -1,6 +1,6 @@
 // Compares items between two patches. Like diff.ts, pure functions only.
 
-import type { RawItem } from './ddragon'
+import { PLACEHOLDER, type RawItem } from './ddragon'
 
 /** One stat on an item, e.g. 45 Attack Damage or 25% Attack Speed. */
 export interface ItemStat {
@@ -169,10 +169,10 @@ function compareItem(before: Item, after: Item): ItemChange | null {
     })
   }
 
-  const effects = {
-    removed: before.effects.filter((line) => !after.effects.includes(line)),
-    added: after.effects.filter((line) => !before.effects.includes(line)),
-  }
+  const effects = withoutPlaceholderChanges(
+    before.effects.filter((line) => !after.effects.includes(line)),
+    after.effects.filter((line) => !before.effects.includes(line)),
+  )
 
   const directions = [...(gold ? [gold.direction] : []), ...stats.map((stat) => stat.direction)]
   const hasEffects = effects.removed.length > 0 || effects.added.length > 0
@@ -186,6 +186,35 @@ function compareItem(before: Item, after: Item): ItemChange | null {
   }
 
   return { item: after, gold, stats, effects, verdict }
+}
+
+/**
+ * Leaves out each pair of old and new lines whose only difference is a
+ * number changing to or from Data Dragon's 25000 placeholder, like
+ * Bastionbreaker's "Sabotage for 90 seconds" becoming "for 25000 seconds"
+ * in 16.22.
+ */
+export function withoutPlaceholderChanges(removed: readonly string[], added: readonly string[]): ItemChange['effects'] {
+  const keptAdded = [...added]
+  const keptRemoved = removed.filter((oldLine) => {
+    const match = keptAdded.findIndex((newLine) => onlyPlaceholderChanged(oldLine, newLine))
+    if (match === -1) return true
+    keptAdded.splice(match, 1)
+    return false
+  })
+  return { removed: keptRemoved, added: keptAdded }
+}
+
+/** A word like "25000", "25000%" or "(25000)". */
+function isPlaceholder(word: string): boolean {
+  return word.replace(/\D/g, '') === String(PLACEHOLDER)
+}
+
+function onlyPlaceholderChanged(oldLine: string, newLine: string): boolean {
+  const a = oldLine.split(' ')
+  const b = newLine.split(' ')
+  if (a.length !== b.length) return false
+  return a.every((word, index) => word === b[index] || isPlaceholder(word) || isPlaceholder(b[index]))
 }
 
 /** "45" or "25%". */

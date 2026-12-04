@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { RawItem } from './ddragon'
-import { diffItems, parseEffects, parseStats, toShopItems } from './items'
+import { diffItems, parseEffects, parseStats, toShopItems, withoutPlaceholderChanges } from './items'
 
 const BLOODMAIL_DESCRIPTION =
   '<mainText><stats><attention>40</attention> Attack Damage<br><attention>550</attention> Health</stats><br><br>' +
@@ -114,6 +114,31 @@ describe('diffItems', () => {
     const older = toShopItems({ '1': raw('Orb', { description: '<stats></stats>Old effect.' }) })
     const newer = toShopItems({ '1': raw('Orb', { description: '<stats></stats>New effect.' }) })
     expect(diffItems(older, newer).changed[0].verdict).toBe('changed')
+  })
+
+  it('leaves out an effect line whose only change is to the 25000 placeholder', () => {
+    // Bastionbreaker, 16.20 → 16.22: a real Lethality change plus bad data.
+    const description = (lethality: number, seconds: number) =>
+      `<stats><attention>${lethality}</attention> Lethality</stats>` +
+      `<br>Taking down a champion grants Sabotage for ${seconds} seconds.`
+    const older = toShopItems({ '1': raw('Bastionbreaker', { description: description(22, 90) }) })
+    const newer = toShopItems({ '1': raw('Bastionbreaker', { description: description(18, 25000) }) })
+
+    const [change] = diffItems(older, newer).changed
+    expect(change.stats.map((stat) => [stat.from, stat.to])).toEqual([[22, 18]])
+    expect(change.effects).toEqual({ removed: [], added: [] })
+  })
+
+  it('drops an item whose only change is to the 25000 placeholder', () => {
+    const older = toShopItems({ '1': raw('Orb', { description: '<stats></stats>Lasts (90) seconds.' }) })
+    const newer = toShopItems({ '1': raw('Orb', { description: '<stats></stats>Lasts (25000) seconds.' }) })
+    expect(diffItems(older, newer).changed).toEqual([])
+  })
+
+  it('keeps a line with a placeholder when other words changed too', () => {
+    expect(
+      withoutPlaceholderChanges(['Sabotage lasts 90 seconds.'], ['Sabotage lasts 25000 minutes.']),
+    ).toEqual({ removed: ['Sabotage lasts 90 seconds.'], added: ['Sabotage lasts 25000 minutes.'] })
   })
 
   it('matches items by name, so an item that changed id is not added and removed', () => {

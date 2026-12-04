@@ -3,6 +3,14 @@
 
 const BASE_URL = 'https://ddragon.leagueoflegends.com'
 
+/**
+ * Data Dragon's stand-in for "no real number". It shows up in place of real
+ * values, like Yuumi's E range (25000, later 500) or Bastionbreaker's
+ * Sabotage lasting "25000 seconds" (90 in 16.20). A change to or from it is
+ * Riot's data being wrong, not a balance change.
+ */
+export const PLACEHOLDER = 25000
+
 /** How many recent patches to offer. About two years of patches. */
 export const PATCH_LIMIT = 48
 
