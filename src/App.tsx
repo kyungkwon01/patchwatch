@@ -14,8 +14,8 @@ export default function App() {
       <header className="app-header">
         <h1>Patchwatch</h1>
         <p>
-          See what changed between any two League of Legends patches: champion base stats, and item costs, stats and
-          effects. Ability numbers aren’t in Riot’s public data, so ability changes aren’t shown.
+          See what changed between any two League of Legends patches: champion base stats and ability cooldowns, costs
+          and ranges, plus item costs, stats and effects. Ability damage isn’t in Riot’s public data, so it isn’t shown.
         </p>
       </header>
 

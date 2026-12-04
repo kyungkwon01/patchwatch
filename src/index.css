@@ -336,6 +336,39 @@ button:hover {
   color: var(--nerf);
 }
 
+.stat-table__change--mixed {
+  color: var(--mixed);
+}
+
+.stat-table + .ability-table {
+  margin-top: 12px;
+}
+
+.ability-table td {
+  vertical-align: top;
+}
+
+.ability-table tbody th {
+  vertical-align: top;
+}
+
+.ability-table__key {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  text-align: center;
+}
+
+.ability-table__field {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
 .app-footer {
   padding-top: 16px;
   border-top: 1px solid var(--border);

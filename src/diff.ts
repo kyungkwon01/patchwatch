@@ -1,6 +1,7 @@
 // Compares two patches. Pure functions only: no fetching and no React, so
 // every rule here is easy to test.
 
+import { diffAbilities, type AbilityChange } from './abilities'
 import type { Champion, ChampionMap, ChampionStats } from './ddragon'
 
 export type StatKey = keyof ChampionStats
@@ -58,7 +59,10 @@ export interface StatChange {
 
 export interface ChampionChange {
   champion: Champion
+  /** Base stat changes. */
   changes: StatChange[]
+  /** Cooldown, cost and range changes, Q to R. */
+  abilities: AbilityChange[]
   /** All buffs, all nerfs, or some of each. */
   verdict: Direction | 'mixed'
 }
@@ -72,7 +76,7 @@ export interface DataWideChange {
 }
 
 export interface PatchDiff {
-  /** Champions whose stats changed, sorted by name. */
+  /** Champions whose base stats or abilities changed, sorted by name. */
   changed: ChampionChange[]
   /** In the newer patch only, sorted by name. */
   added: Champion[]
@@ -126,14 +130,17 @@ export function diffPatches(older: ChampionMap, newer: ChampionMap): PatchDiff {
         direction: champion.stats[key] > before[key] ? 'buff' : 'nerf',
       }),
     )
-    if (changes.length > 0) changed.push({ champion, changes, verdict: verdictOf(changes) })
+    const abilities = diffAbilities(older[champion.id].abilities, champion.abilities)
+    if (changes.length > 0 || abilities.length > 0) {
+      changed.push({ champion, changes, abilities, verdict: verdictOf([...changes, ...abilities]) })
+    }
   }
   changed.sort((a, b) => byName(a.champion, b.champion))
 
   return { changed, added, removed, dataWide }
 }
 
-function verdictOf(changes: StatChange[]): ChampionChange['verdict'] {
+function verdictOf(changes: { direction: Direction | 'mixed' }[]): ChampionChange['verdict'] {
   if (changes.every((change) => change.direction === 'buff')) return 'buff'
   if (changes.every((change) => change.direction === 'nerf')) return 'nerf'
   return 'mixed'

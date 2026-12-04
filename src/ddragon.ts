@@ -30,6 +30,24 @@ export interface ChampionStats {
   attackspeed: number
 }
 
+export const ABILITY_KEYS = ['Q', 'W', 'E', 'R'] as const
+export type AbilityKey = (typeof ABILITY_KEYS)[number]
+
+/**
+ * One ability, with a number for each rank. Data Dragon's ability text uses
+ * placeholders like {{ totaldamage }} instead of damage numbers, so cooldown,
+ * cost and range are the only numbers it really publishes.
+ */
+export interface Ability {
+  key: AbilityKey
+  name: string
+  cooldown: number[]
+  cost: number[]
+  range: number[]
+  /** What the cost is paid in, e.g. "Mana" or "Energy". Empty when unclear. */
+  costUnit: string
+}
+
 /** One champion, keeping only the fields this app uses. */
 export interface Champion {
   /** Data Dragon's id, e.g. "MonkeyKing". Stable across patches. */
@@ -39,6 +57,8 @@ export interface Champion {
   /** File name of the square portrait, e.g. "MonkeyKing.png". */
   image: string
   stats: ChampionStats
+  /** Q, W, E and R, in that order. */
+  abilities: Ability[]
 }
 
 /** Champions keyed by id. */
@@ -90,8 +110,52 @@ export async function fetchPatches(): Promise<string[]> {
   return recentPatches(await getJson<string[]>('/api/versions.json'))
 }
 
-interface RawChampionFile {
-  data: Record<string, { id: string; name: string; image: { full: string }; stats: ChampionStats }>
+export interface RawSpell {
+  name: string
+  cooldown: number[]
+  cost: number[]
+  range: number[]
+  /** e.g. " {{ abilityresourcename }}", " Mana", "No Cost" or "% of current Health". */
+  costType: string
+}
+
+export interface RawChampion {
+  id: string
+  name: string
+  image: { full: string }
+  /** The champion's resource, e.g. "Mana", "Energy" or "None". */
+  partype: string
+  stats: ChampionStats
+  spells: RawSpell[]
+}
+
+/**
+ * Works out what an ability's cost is paid in. Most say
+ * "{{ abilityresourcename }}", meaning the champion's own resource. Some name
+ * it ("Health", "Heat"). Anything else, like "% of current Health", is left
+ * blank rather than guessed.
+ */
+export function costUnit(costType: string, resource: string): string {
+  const type = costType.trim()
+  if (type === '{{ abilityresourcename }}') return resource === 'None' ? '' : resource
+  return /^[A-Za-z ]+$/.test(type) && !/^(no cost|passive)$/i.test(type) ? type : ''
+}
+
+export function toChampion(raw: RawChampion): Champion {
+  return {
+    id: raw.id,
+    name: raw.name,
+    image: raw.image.full,
+    stats: raw.stats,
+    abilities: raw.spells.slice(0, ABILITY_KEYS.length).map((spell, index) => ({
+      key: ABILITY_KEYS[index],
+      name: spell.name,
+      cooldown: spell.cooldown,
+      cost: spell.cost,
+      range: spell.range,
+      costUnit: costUnit(spell.costType, raw.partype),
+    })),
+  }
 }
 
 /** One item as Data Dragon publishes it, keeping only the fields this app uses. */
@@ -118,11 +182,14 @@ export function itemImageUrl(version: string, image: string): string {
   return `${BASE_URL}/cdn/${version}/img/item/${image}`
 }
 
+/**
+ * Uses championFull.json, the one file with every champion's abilities as
+ * well as stats. It's about 430 KB over the network (2.2 MB unzipped), far
+ * less than downloading 170 single-champion files.
+ */
 export async function fetchChampions(version: string): Promise<ChampionMap> {
-  const file = await getJson<RawChampionFile>(`/cdn/${version}/data/en_US/champion.json`)
+  const file = await getJson<{ data: Record<string, RawChampion> }>(`/cdn/${version}/data/en_US/championFull.json`)
   const champions: ChampionMap = {}
-  for (const raw of Object.values(file.data)) {
-    champions[raw.id] = { id: raw.id, name: raw.name, image: raw.image.full, stats: raw.stats }
-  }
+  for (const raw of Object.values(file.data)) champions[raw.id] = toChampion(raw)
   return champions
 }

@@ -4,16 +4,25 @@ import App from './App'
 import { clearCache } from './ddragon'
 
 // A tiny fake Data Dragon: three patches, where Azir's attack range goes up
-// in 16.23 and Jinx's health goes down in 16.22.
+// and his Q gets cheaper in 16.23, and Jinx's health goes down in 16.22.
 const STATS = { hp: 600, attackrange: 525 }
 
+function spell(name: string, cost = 50) {
+  const costType = ' {{ abilityresourcename }}'
+  return { name, cooldown: [10, 9, 8], cost: [cost, cost, cost], range: [700, 700, 700], costType }
+}
+
+function champion(id: string, stats: object, spells = [spell('Q'), spell('W'), spell('E'), spell('R')]) {
+  return { id, name: id, image: { full: `${id}.png` }, partype: 'Mana', stats: { ...STATS, ...stats }, spells }
+}
+
 function championFile(version: string) {
-  const azirRange = version === '16.23.1' ? 550 : 525
-  const jinxHp = version === '16.21.1' ? 630 : 610
+  const latest = version === '16.23.1'
+  const azirSpells = [spell('Conquering Sands', latest ? 60 : 70), spell('W'), spell('E'), spell('R')]
   return {
     data: {
-      Azir: { id: 'Azir', name: 'Azir', image: { full: 'Azir.png' }, stats: { ...STATS, attackrange: azirRange } },
-      Jinx: { id: 'Jinx', name: 'Jinx', image: { full: 'Jinx.png' }, stats: { ...STATS, hp: jinxHp } },
+      Azir: champion('Azir', { attackrange: latest ? 550 : 525 }, azirSpells),
+      Jinx: champion('Jinx', { hp: version === '16.21.1' ? 630 : 610 }),
     },
   }
 }
@@ -61,6 +70,7 @@ describe('App', () => {
     expect(screen.getByRole('heading', { name: 'Azir' })).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'Jinx' })).toBeNull()
     expect(screen.getByRole('row', { name: 'Attack range 525 550 +25' })).toBeTruthy()
+    expect(screen.getByRole('row', { name: 'Q Conquering Sands Cost (Mana) 70 60 Cheaper' })).toBeTruthy()
     expect(screen.getByText('Buff')).toBeTruthy()
   })
 

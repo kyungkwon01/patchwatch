@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Champion, ChampionMap, ChampionStats } from './ddragon'
+import type { Ability, Champion, ChampionMap, ChampionStats } from './ddragon'
 import { diffPatches, formatDifference, isRegularChampion } from './diff'
 
 const BASE_STATS: ChampionStats = {
@@ -25,8 +25,10 @@ const BASE_STATS: ChampionStats = {
   attackspeed: 0.625,
 }
 
-function champion(id: string, stats: Partial<ChampionStats> = {}): Champion {
-  return { id, name: id, image: `${id}.png`, stats: { ...BASE_STATS, ...stats } }
+const BASE_Q: Ability = { key: 'Q', name: 'Strike', cooldown: [9, 8, 7], cost: [40, 40, 40], range: [600, 600, 600], costUnit: 'Mana' }
+
+function champion(id: string, stats: Partial<ChampionStats> = {}, q: Partial<Ability> = {}): Champion {
+  return { id, name: id, image: `${id}.png`, stats: { ...BASE_STATS, ...stats }, abilities: [{ ...BASE_Q, ...q }] }
 }
 
 function map(...champions: Champion[]): ChampionMap {
@@ -57,6 +59,20 @@ describe('diffPatches', () => {
   it('calls a champion nerfed when every change is down', () => {
     const diff = diffPatches(map(champion('Jinx')), map(champion('Jinx', { hp: 580 })))
     expect(diff.changed[0].verdict).toBe('nerf')
+  })
+
+  it('includes a champion whose only change is to an ability', () => {
+    const diff = diffPatches(map(champion('Darius')), map(champion('Darius', {}, { cooldown: [9, 7, 5] })))
+    expect(diff.changed).toHaveLength(1)
+    expect(diff.changed[0].changes).toEqual([])
+    expect(diff.changed[0].abilities.map((a) => [a.key, a.field, a.direction])).toEqual([['Q', 'cooldown', 'buff']])
+    expect(diff.changed[0].verdict).toBe('buff')
+  })
+
+  it('weighs stat and ability changes together for the verdict', () => {
+    // More health, but a pricier Q.
+    const diff = diffPatches(map(champion('Mel')), map(champion('Mel', { hp: 650 }, { cost: [50, 50, 50] })))
+    expect(diff.changed[0].verdict).toBe('mixed')
   })
 
   it('sorts changed champions by name', () => {

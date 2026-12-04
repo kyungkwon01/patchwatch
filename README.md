@@ -1,8 +1,8 @@
 # Patchwatch
 
 See what changed in League of Legends between any two patches: champion base
-stats, plus item costs, stats and effect text. The data comes live from Riot's
-public Data Dragon API.
+stats and ability cooldowns, costs and ranges, plus item costs, stats and
+effect text. The data comes live from Riot's public Data Dragon API.
 
 **Live demo:** https://kyungkwon01.github.io/patchwatch/
 
@@ -10,6 +10,7 @@ public Data Dragon API.
 
 - **Compare any two patches:** the latest patch and the one before it by default, or any pair from the last 48. The "to" list only offers patches newer than "from"
 - **Champion base stats:** health, mana, armor, attack range, move speed and the rest, before and after, each change marked as a buff or a nerf
+- **Ability changes:** cooldown, cost and range for every rank, like Darius's Q going from 9/8/7/6/5 to 9/7.75/6.5/5.25/4 seconds, described in words ("Shorter", "Cheaper") as well as color
 - **Item changes:** cost, every stat (including Ability Haste and Lethality) and effect text, with new and removed shop items listed
 - **Changed words highlighted:** each changed effect line is paired with its old version, and only the words that changed are marked, so "10 → 15" stands out without rereading the whole line
 - **Honest about the data:** when Riot changes a stat for nearly every champion at once (like a data format change), it's shown as one note instead of 170 fake buffs or nerfs
@@ -26,6 +27,10 @@ they're easy to test:
 
 - [`src/diff.ts`](src/diff.ts) compares champion stats. A stat that changed
   for at least 80% of champions is reported once as a data change.
+- [`src/abilities.ts`](src/abilities.ts) compares Q, W, E and R by slot,
+  not by name, because Riot sometimes renames an ability. Each rank is
+  compared with the same rank, so a change can be a buff at some ranks and a
+  nerf at others.
 - [`src/items.ts`](src/items.ts) keeps only items you can buy on Summoner's
   Rift and matches them by name, because Riot sometimes changes an item's id.
   Stats are read from the item description, which lists more stats than
@@ -40,10 +45,15 @@ current, so changing patches quickly never shows the wrong comparison.
 
 ## What it can't show
 
-Data Dragon doesn't include the numbers in champion abilities (damage,
-scaling and so on), so ability changes aren't shown. Riot's item text
-sometimes has missing or odd numbers too; Patchwatch shows the data as Riot
-published it.
+Data Dragon doesn't include ability damage or scaling: the ability text uses
+placeholders like `{{ totaldamage }}`. Cooldowns, costs and ranges are the
+only ability numbers it publishes, so those are the ones shown.
+
+Riot's data sometimes has odd numbers. Data Dragon uses 25000 as a stand-in
+value, so an ability change to or from 25000 (like Yuumi's E range going
+from 25000 to 500) is left out as a data cleanup. Item effect text is shown
+as Riot published it, odd numbers included (one item effect lasts
+"25000 seconds").
 
 ## Tech
 

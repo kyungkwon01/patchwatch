@@ -1,3 +1,5 @@
+import { Fragment } from 'react'
+import { changeWord, fieldLabel, formatRanks, type AbilityChange } from '../abilities'
 import { championImageUrl, type Champion } from '../ddragon'
 import { formatDifference, statLabel, type ChampionChange, type PatchDiff } from '../diff'
 import { NameList, VerdictBadge } from './shared'
@@ -32,8 +34,8 @@ export function ChampionChanges({ diff, from, to }: ChampionChangesProps) {
 
       {changed.length === 0 ? (
         <p className="changes__empty">
-          No champion base stats changed between these patches. Most balance changes are to abilities, which aren’t
-          tracked here yet.
+          No champion base stats or ability cooldowns, costs or ranges changed between these patches. Changes to
+          ability damage can’t be shown, because Riot’s data doesn’t include those numbers.
         </p>
       ) : (
         <ul className="card-grid">
@@ -49,7 +51,7 @@ export function ChampionChanges({ diff, from, to }: ChampionChangesProps) {
 }
 
 function ChampionCard({ change, version }: { change: ChampionChange; version: string }) {
-  const { champion, changes, verdict } = change
+  const { champion, changes, abilities, verdict } = change
   const headingId = `champion-${champion.id}`
 
   return (
@@ -60,27 +62,87 @@ function ChampionCard({ change, version }: { change: ChampionChange; version: st
         <h3 id={headingId}>{champion.name}</h3>
         <VerdictBadge verdict={verdict} />
       </header>
-      <table className="stat-table">
-        <caption className="visually-hidden">{champion.name} base stat changes</caption>
-        <thead>
-          <tr>
-            <th scope="col">Stat</th>
-            <th scope="col">Before</th>
-            <th scope="col">After</th>
-            <th scope="col">Change</th>
-          </tr>
-        </thead>
-        <tbody>
-          {changes.map(({ key, from, to, direction }) => (
-            <tr key={key}>
-              <th scope="row">{statLabel(key)}</th>
-              <td>{from}</td>
-              <td>{to}</td>
-              <td className={`stat-table__change stat-table__change--${direction}`}>{formatDifference(from, to)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {changes.length > 0 && <StatTable name={champion.name} changes={changes} />}
+      {abilities.length > 0 && <AbilityTable name={champion.name} changes={abilities} />}
     </article>
   )
+}
+
+function StatTable({ name, changes }: { name: string; changes: ChampionChange['changes'] }) {
+  return (
+    <table className="stat-table">
+      <caption className="visually-hidden">{name} base stat changes</caption>
+      <thead>
+        <tr>
+          <th scope="col">Stat</th>
+          <th scope="col">Before</th>
+          <th scope="col">After</th>
+          <th scope="col">Change</th>
+        </tr>
+      </thead>
+      <tbody>
+        {changes.map(({ key, from, to, direction }) => (
+          <tr key={key}>
+            <th scope="row">{statLabel(key)}</th>
+            <td>{from}</td>
+            <td>{to}</td>
+            <td className={`stat-table__change stat-table__change--${direction}`}>{formatDifference(from, to)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+/**
+ * Cooldown, cost and range for each rank. The Change column is in words
+ * ("Shorter", "Cheaper") because a different change at each rank doesn't fit
+ * in one number.
+ */
+function AbilityTable({ name, changes }: { name: string; changes: AbilityChange[] }) {
+  return (
+    <table className="stat-table ability-table">
+      <caption className="visually-hidden">{name} ability changes</caption>
+      <thead>
+        <tr>
+          <th scope="col">Ability</th>
+          <th scope="col">Before</th>
+          <th scope="col">After</th>
+          <th scope="col">Change</th>
+        </tr>
+      </thead>
+      <tbody>
+        {changes.map((change) => (
+          <tr key={`${change.key}-${change.field}`}>
+            <th scope="row">
+              <span className="ability-table__key">{change.key}</span> {change.name}{' '}
+              <span className="ability-table__field">{fieldLabel(change)}</span>
+            </th>
+            <td>
+              <Ranks values={change.from} />
+            </td>
+            <td>
+              <Ranks values={change.to} />
+            </td>
+            <td className={`stat-table__change stat-table__change--${change.direction}`}>{changeWord(change)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+/** "9/8/7/6/5", allowed to wrap after each slash so it fits a phone screen. */
+function Ranks({ values }: { values: readonly number[] }) {
+  const parts = formatRanks(values).split('/')
+  return parts.map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 && (
+        <>
+          /<wbr />
+        </>
+      )}
+      {part}
+    </Fragment>
+  ))
 }
