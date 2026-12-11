@@ -10,11 +10,12 @@ effect text. The data comes live from Riot's public Data Dragon API.
 
 - **Compare any two patches:** the latest patch and the one before it by default, or any pair from the last 48. The "to" list only offers patches newer than "from"
 - **Champion base stats:** health, mana, armor, attack range, move speed and the rest, before and after, each change marked as a buff or a nerf
-- **Ability changes:** cooldown, cost and range for every rank, like Darius's Q going from 9/8/7/6/5 to 9/7.75/6.5/5.25/4 seconds, described in words ("Shorter", "Cheaper") as well as color
+- **Ability changes:** cooldown, cost and range for every rank, like Darius's Q going from 9/8/7/6/5 to 9/7.75/6.5/5.25/4 seconds, described in words ("Shorter", "Cheaper") as well as color, with each ability's icon next to its name
 - **Item changes:** cost, every stat (including Ability Haste and Lethality) and effect text, with new and removed shop items listed
 - **Changed words highlighted:** each changed effect line is paired with its old version, and only the words that changed are marked, so "10 → 15" stands out without rereading the whole line
 - **Honest about the data:** when Riot changes a stat for nearly every champion at once (like a data format change), it's shown as one note instead of 170 fake buffs or nerfs
 - **Fast to switch patches:** each patch file is downloaded once and reused, so going back to a comparison makes no new requests
+- **Easy on long lists:** the Champions / Items tabs stay at the top of the screen while you scroll, and a "Back to top" button appears once you're far down the page
 - **Clear loading and errors:** a status line while loading, and a "Try again" button if Data Dragon can't be reached
 - **Keyboard and screen reader friendly:** tabs that follow the WAI-ARIA pattern (arrow keys, Home and End), tables with captions and header cells, buff and nerf shown in words as well as color, and Before / After labels on every effect line
 

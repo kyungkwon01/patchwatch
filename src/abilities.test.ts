@@ -10,6 +10,7 @@ function ability(key: AbilityKey, overrides: Partial<Ability> = {}): Ability {
     cost: [50, 50, 50, 50, 50],
     range: [600, 600, 600, 600, 600],
     costUnit: 'Mana',
+    image: `${key}.png`,
     ...overrides,
   }
 }
@@ -27,6 +28,7 @@ describe('diffAbilities', () => {
         name: 'Q ability',
         field: 'cooldown',
         unit: 'Mana',
+        image: 'Q.png',
         from: [9, 8, 7, 6, 5],
         to: [9, 7.75, 6.5, 5.25, 4],
         direction: 'buff',

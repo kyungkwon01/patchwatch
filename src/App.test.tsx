@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -9,7 +10,7 @@ const STATS = { hp: 600, attackrange: 525 }
 
 function spell(name: string, cost = 50) {
   const costType = ' {{ abilityresourcename }}'
-  return { name, cooldown: [10, 9, 8], cost: [cost, cost, cost], range: [700, 700, 700], costType }
+  return { name, cooldown: [10, 9, 8], cost: [cost, cost, cost], range: [700, 700, 700], costType, image: { full: `${name}.png` } }
 }
 
 function champion(id: string, stats: object, spells = [spell('Q'), spell('W'), spell('E'), spell('R')]) {
@@ -59,6 +60,7 @@ beforeEach(() => clearCache())
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  history.replaceState(null, '', '/')
 })
 
 describe('App', () => {
@@ -72,6 +74,19 @@ describe('App', () => {
     expect(screen.getByRole('row', { name: 'Attack range 525 550 +25' })).toBeTruthy()
     expect(screen.getByRole('row', { name: 'Q Conquering Sands Cost (Mana) 70 60 Cheaper' })).toBeTruthy()
     expect(screen.getByText('Buff')).toBeTruthy()
+  })
+
+  it('shows each changed ability with its icon from the newer patch', async () => {
+    vi.stubGlobal('fetch', fakeFetch())
+    const { container } = render(<App />)
+    await screen.findByRole('heading', { name: 'Azir' })
+
+    const icons = [...container.querySelectorAll<HTMLImageElement>('.ability-table__icon')]
+    expect(icons.map((icon) => icon.src)).toEqual([
+      'https://ddragon.leagueoflegends.com/cdn/16.23.1/img/spell/Conquering%20Sands.png',
+    ])
+    // Decorative: the row already names the ability.
+    expect(icons[0].alt).toBe('')
   })
 
   it('compares the patches the user picks', async () => {
@@ -157,5 +172,20 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByRole('heading', { name: 'Azir' })).toBeTruthy()
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+  })
+
+  it('keeps the open tab in the address, and opens it from there', async () => {
+    vi.stubGlobal('fetch', fakeFetch())
+    render(<App />)
+    fireEvent.click(await screen.findByRole('tab', { name: /Items/ }))
+    expect(location.hash).toBe('#items')
+
+    fireEvent.click(screen.getByRole('tab', { name: /Champions/ }))
+    expect(location.hash).toBe('')
+
+    cleanup()
+    history.replaceState(null, '', '/#items')
+    render(<App />)
+    expect((await screen.findByRole('tab', { name: /Items/ })).getAttribute('aria-selected')).toBe('true')
   })
 })

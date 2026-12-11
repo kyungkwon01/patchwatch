@@ -22,6 +22,8 @@ export interface AbilityChange {
   field: AbilityField
   /** What the cost is paid in, for the "cost" field. */
   unit: string
+  /** File name of the ability's icon in the newer patch. */
+  image: string
   from: number[]
   to: number[]
   direction: AbilityDirection
@@ -47,6 +49,7 @@ export function diffAbilities(older: readonly Ability[], newer: readonly Ability
         name: ability.name,
         field,
         unit: ability.costUnit,
+        image: ability.image,
         from,
         to,
         direction: directionOf(from, to, lowerIsBetter),

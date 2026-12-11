@@ -1,6 +1,6 @@
 import { Fragment } from 'react'
 import { changeWord, fieldLabel, formatRanks, type AbilityChange } from '../abilities'
-import { championImageUrl, type Champion } from '../ddragon'
+import { championImageUrl, spellImageUrl, type Champion } from '../ddragon'
 import { formatDifference, statLabel, type ChampionChange, type PatchDiff } from '../diff'
 import { NameList, VerdictBadge } from './shared'
 
@@ -63,7 +63,7 @@ function ChampionCard({ change, version }: { change: ChampionChange; version: st
         <VerdictBadge verdict={verdict} />
       </header>
       {changes.length > 0 && <StatTable name={champion.name} changes={changes} />}
-      {abilities.length > 0 && <AbilityTable name={champion.name} changes={abilities} />}
+      {abilities.length > 0 && <AbilityTable name={champion.name} changes={abilities} version={version} />}
     </article>
   )
 }
@@ -99,7 +99,7 @@ function StatTable({ name, changes }: { name: string; changes: ChampionChange['c
  * ("Shorter", "Cheaper") because a different change at each rank doesn't fit
  * in one number.
  */
-function AbilityTable({ name, changes }: { name: string; changes: AbilityChange[] }) {
+function AbilityTable({ name, changes, version }: { name: string; changes: AbilityChange[]; version: string }) {
   return (
     <table className="stat-table ability-table">
       <caption className="visually-hidden">{name} ability changes</caption>
@@ -115,8 +115,21 @@ function AbilityTable({ name, changes }: { name: string; changes: AbilityChange[
         {changes.map((change) => (
           <tr key={`${change.key}-${change.field}`}>
             <th scope="row">
-              <span className="ability-table__key">{change.key}</span> {change.name}{' '}
-              <span className="ability-table__field">{fieldLabel(change)}</span>
+              <span className="ability-table__name">
+                {/* Empty alt: the key and name next to it already say which ability it is. */}
+                <img
+                  className="ability-table__icon"
+                  src={spellImageUrl(version, change.image)}
+                  alt=""
+                  width={28}
+                  height={28}
+                  loading="lazy"
+                />
+                <span>
+                  <span className="ability-table__key">{change.key}</span> {change.name}{' '}
+                  <span className="ability-table__field">{fieldLabel(change)}</span>
+                </span>
+              </span>
             </th>
             <td>
               <Ranks values={change.from} />

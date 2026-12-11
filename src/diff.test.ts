@@ -25,7 +25,7 @@ const BASE_STATS: ChampionStats = {
   attackspeed: 0.625,
 }
 
-const BASE_Q: Ability = { key: 'Q', name: 'Strike', cooldown: [9, 8, 7], cost: [40, 40, 40], range: [600, 600, 600], costUnit: 'Mana' }
+const BASE_Q: Ability = { key: 'Q', name: 'Strike', cooldown: [9, 8, 7], cost: [40, 40, 40], range: [600, 600, 600], costUnit: 'Mana', image: 'Strike.png' }
 
 function champion(id: string, stats: Partial<ChampionStats> = {}, q: Partial<Ability> = {}): Champion {
   return { id, name: id, image: `${id}.png`, stats: { ...BASE_STATS, ...stats }, abilities: [{ ...BASE_Q, ...q }] }

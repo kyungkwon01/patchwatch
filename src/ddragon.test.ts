@@ -33,7 +33,7 @@ describe('costUnit', () => {
 
 describe('toChampion', () => {
   it('keeps Q, W, E and R in order and nothing else', () => {
-    const spell = (name: string) => ({ name, cooldown: [5], cost: [0], range: [500], costType: 'No Cost' })
+    const spell = (name: string) => ({ name, cooldown: [5], cost: [0], range: [500], costType: 'No Cost', image: { full: `${name}.png` } })
     const champion = toChampion({
       id: 'Azir',
       name: 'Azir',
@@ -42,11 +42,11 @@ describe('toChampion', () => {
       stats: {} as ChampionStats,
       spells: [spell('a'), spell('b'), spell('c'), spell('d'), spell('extra')],
     })
-    expect(champion.abilities.map((ability) => [ability.key, ability.name])).toEqual([
-      ['Q', 'a'],
-      ['W', 'b'],
-      ['E', 'c'],
-      ['R', 'd'],
+    expect(champion.abilities.map((ability) => [ability.key, ability.name, ability.image])).toEqual([
+      ['Q', 'a', 'a.png'],
+      ['W', 'b', 'b.png'],
+      ['E', 'c', 'c.png'],
+      ['R', 'd', 'd.png'],
     ])
   })
 })

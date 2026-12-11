@@ -54,6 +54,8 @@ export interface Ability {
   range: number[]
   /** What the cost is paid in, e.g. "Mana" or "Energy". Empty when unclear. */
   costUnit: string
+  /** File name of the ability's icon, e.g. "DariusCleave.png". */
+  image: string
 }
 
 /** One champion, keeping only the fields this app uses. */
@@ -88,6 +90,11 @@ export function patchLabel(version: string): string {
 
 export function championImageUrl(version: string, champion: Champion): string {
   return `${BASE_URL}/cdn/${version}/img/champion/${champion.image}`
+}
+
+/** An ability's icon, from the file name in `Ability.image`. */
+export function spellImageUrl(version: string, image: string): string {
+  return `${BASE_URL}/cdn/${version}/img/spell/${image}`
 }
 
 // A patch's files never change once published, so each one is fetched once
@@ -125,6 +132,7 @@ export interface RawSpell {
   range: number[]
   /** e.g. " {{ abilityresourcename }}", " Mana", "No Cost" or "% of current Health". */
   costType: string
+  image: { full: string }
 }
 
 export interface RawChampion {
@@ -162,6 +170,7 @@ export function toChampion(raw: RawChampion): Champion {
       cost: spell.cost,
       range: spell.range,
       costUnit: costUnit(spell.costType, raw.partype),
+      image: spell.image.full,
     })),
   }
 }

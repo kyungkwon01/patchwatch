@@ -20,12 +20,25 @@ interface TabsProps<Id extends string> {
  * move between tabs, and moving selects them right away.
  */
 export function Tabs<Id extends string>({ label, tabs, selected, onSelect }: TabsProps<Id>) {
+  const root = useRef<HTMLDivElement>(null)
   const buttons = useRef<(HTMLButtonElement | null)[]>([])
   const selectedIndex = tabs.findIndex((tab) => tab.id === selected)
 
+  /**
+   * The tab list sticks to the top of the screen. If it's stuck when another
+   * tab opens, the page is scrolled back to the start of the new panel, so
+   * it doesn't open halfway down a list.
+   */
+  function select(id: Id) {
+    onSelect(id)
+    if (root.current && root.current.getBoundingClientRect().top < 0) {
+      root.current.scrollIntoView?.({ block: 'start' })
+    }
+  }
+
   function moveTo(index: number) {
     const wrapped = (index + tabs.length) % tabs.length
-    onSelect(tabs[wrapped].id)
+    select(tabs[wrapped].id)
     buttons.current[wrapped]?.focus()
   }
 
@@ -43,7 +56,7 @@ export function Tabs<Id extends string>({ label, tabs, selected, onSelect }: Tab
   }
 
   return (
-    <div className="tabs">
+    <div className="tabs" ref={root}>
       <div role="tablist" aria-label={label} className="tabs__list" onKeyDown={handleKeyDown}>
         {tabs.map((tab, index) => {
           const isSelected = tab.id === selected
@@ -61,7 +74,7 @@ export function Tabs<Id extends string>({ label, tabs, selected, onSelect }: Tab
               // Only the open tab is in the Tab order; arrows reach the rest.
               tabIndex={isSelected ? 0 : -1}
               className="tabs__tab"
-              onClick={() => onSelect(tab.id)}
+              onClick={() => select(tab.id)}
             >
               {tab.label}
             </button>
